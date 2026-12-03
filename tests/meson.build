@@ -44,6 +44,7 @@ unit_tests = [
   ['surface-layouts', ['unit/surface_layouts.cpp'], []],
   ['shortcuts-inhibit', ['unit/shortcuts_inhibit.cpp'], []],
   ['shortcut-keysym', ['unit/shortcut_keysym.cpp'], []],
+  ['vt-switch', ['unit/vt_switch.cpp'], []],
   ['global-shortcut-trigger', ['unit/global_shortcut_trigger.cpp'], []],
   ['global-shortcuts-registry', ['unit/global_shortcuts_registry.cpp'], [umbriel_core_dep]],
   ['global-shortcuts-input', ['unit/global_shortcuts_input.cpp'], [umbriel_core_dep]],

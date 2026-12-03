@@ -7,6 +7,7 @@
 #include "input/seat.h"
 #include "input/shortcut_keysym.h"
 #include "input/text_input.h"
+#include "input/vt_switch.h"
 #include "layer/layer_surface.h"
 #include "output/output.h"
 #include "overview/overview.h"
@@ -20,6 +21,7 @@
 #include "workspace/workspace.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -50,18 +52,13 @@ namespace umbriel {
       return false;
     }
 
-    unsigned vt = 0;
-    if (keysym >= XKB_KEY_XF86Switch_VT_1 && keysym <= XKB_KEY_XF86Switch_VT_12) {
-      vt = 1 + (keysym - XKB_KEY_XF86Switch_VT_1);
-    } else if (
-        (modifiers & (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT)) == (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT)
-        && keysym >= XKB_KEY_F1
-        && keysym <= XKB_KEY_F12
-    ) {
-      vt = 1 + (keysym - XKB_KEY_F1);
-    }
-
-    if (vt == 0) {
+    // VT switching stays compositor-owned: keybinds, shortcut inhibition and
+    // input capture all give way to it, so the TTY escape hatch survives a
+    // client that asked for every key.
+    const bool ctrlAltHeld =
+        (modifiers & (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT)) == (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT);
+    const std::optional<unsigned> vt = vtFromKeysym(keysym, ctrlAltHeld);
+    if (!vt.has_value()) {
       return false;
     }
 
@@ -71,8 +68,8 @@ namespace umbriel {
     if (m_inputCapture != nullptr) {
       m_inputCapture->suspend();
     }
-    if (!wlr_session_change_vt(m_session, vt)) {
-      wlr_log(WLR_ERROR, "failed to switch to VT %u", vt);
+    if (!wlr_session_change_vt(m_session, *vt)) {
+      wlr_log(WLR_ERROR, "failed to switch to VT %u", *vt);
     }
     return true;
   }
